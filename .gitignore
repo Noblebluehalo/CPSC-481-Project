@@ -1,0 +1,7 @@
+# python cache stuff
+__pycache__/
+*.pyc
+
+# editor / os junk
+.vscode/
+.DS_Store
