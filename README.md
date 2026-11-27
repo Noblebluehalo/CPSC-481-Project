@@ -4,10 +4,10 @@ To build a Connect Four game where a human plays against an AI opponent.
 # Connect Four AI
 
 ## Team Members
-* **Joshua Zamora:** Automated performance experiments, statistical analysis, and documentation.
-* **Arturo Sanchez:** Minimax search, alpha-beta pruning, and heuristic evaluation function.
-* **Filiberto Oceguera-Huizar:** Game rules, board representation, and graphical interface.
-* **Timothy Huang:** Tactical board checks and move explanation features.
+* **Joshua Zamora:** 
+* **Arturo Sanchez:** 
+* **Filiberto Oceguera-Huizar:** 
+* **Timothy Huang:** 
 
 ## Problem Statement
 The goal of this project is to build a Connect Four game where a human plays against an AI opponent. The project explores how game search algorithms choose moves and how search depth affects playing strength and decision time.
