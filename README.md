@@ -14,20 +14,20 @@ The goal of this project is to build a Connect Four game where a human plays aga
 
 ## Approach
 * **Programming Language & Libraries:** Python, utilizing Tkinter for the graphical interface.
-* **Algorithms:** Depth-limited minimax with alpha-beta pruning to evaluate possible moves and skip irrelevant branches.
+* **Algorithms:** Iterative-deepening minimax with alpha-beta pruning, a transposition table, center/tactical move ordering, and immediate win/block detection. Hard difficulty searches in a background thread with a three-second time limit.
 * **Evaluation Function:** A heuristic function scores board positions at the depth limit based on potential lines of four, opponent threats, and center column control. Explicit scores are assigned for terminal wins, losses, and draws.
 * **Datasets:** No external training datasets are used; the AI relies entirely on search algorithms and the manually designed evaluation function.
 
 ## Description of the Software
 The software is a desktop application consisting of several interconnected components:
 * **Front-End / GUI:** Lets the user select a difficulty level, choose who moves first, restart the game, and displays the current turn and game results (win/draw).
-* **AI Engine:** Processes the current board state using minimax and alpha-beta pruning to determine the optimal next move based on the selected difficulty (search depth).
+* **AI Engine:** Searches progressively deeper with minimax and alpha-beta pruning, reuses positions through a transposition table, prioritizes immediate wins and forced blocks, and respects a time limit at hard difficulty.
 * **Explanation Module ("Why this move?"):** Uses tactical board checks to identify and display simple tactical reasons for a move, such as completing four in a row or blocking an opponent's win.
 
 ## Layout of the Code
 * `main.py`: Entry point that initializes the Tkinter graphical interface and routes user inputs to the game logic.
 * `game_logic.py`: Manages the 6x7 board state, validates legal moves, and checks for terminal game states (wins/draws).
-* `ai_agent.py`: Contains the depth-limited minimax algorithm, alpha-beta pruning logic, and the heuristic scoring function.
+* `ai_agent.py`: Contains iterative-deepening minimax, alpha-beta pruning, transposition caching, tactical move ordering, and the heuristic scoring function.
 * `explanations.py`: Handles the board checks to generate the "Why this move?" tactical insights.
 * `performance_tests.py`: Scripts to automate gameplay between the AI and a random opponent to gather performance data.
 

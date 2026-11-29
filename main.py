@@ -6,7 +6,7 @@ import time
 import copy
 import sys
 from game_logic import ConnectFour
-from ai_agent import minimax, AI_PIECE, PLAYER_PIECE
+from ai_agent import iterative_deepening, AI_PIECE, PLAYER_PIECE
 from explanations import explain_move
 
 # Colors, going for that dark editor look w/ amber as the main accent
@@ -26,6 +26,7 @@ GREEN = "#3fb950"
 
 # difficulty name -> search depth
 DIFFICULTIES = {"EASY": 2, "MEDIUM": 4, "HARD": 6}
+HARD_SEARCH_TIME_LIMIT = 3.0
 
 # drop animation, piece speeds up as it falls
 FRAME_MS = 16
@@ -440,11 +441,13 @@ class ConnectFourGUI:
         def worker():
             # timing only the search, not the animation
             start = time.perf_counter()
-            col, _, nodes = minimax(snapshot, depth, -math.inf, math.inf, True)
+            time_limit = HARD_SEARCH_TIME_LIMIT if depth == DIFFICULTIES["HARD"] else None
+            col, score, nodes, completed_depth = iterative_deepening(snapshot, depth, time_limit)
             result["elapsed"] = time.perf_counter() - start
             result["col"] = col
             result["nodes"] = nodes
-            result["why"] = explain_move(snapshot, col) if col is not None else ""
+            result["depth"] = completed_depth
+            result["why"] = explain_move(snapshot, col, score) if col is not None else ""
 
         thread = threading.Thread(target=worker, daemon=True)
         thread.start()
@@ -464,7 +467,7 @@ class ConnectFourGUI:
         if col is None:
             self.busy = False
             return
-        self.update_stats(result["elapsed"], result["nodes"], depth)
+        self.update_stats(result["elapsed"], result["nodes"], result["depth"])
         self.animate_drop(col, AI_PIECE, lambda: self.after_drop(col, AI_PIECE, result["elapsed"], result["why"]))
 
     def update_stats(self, elapsed, nodes, depth):
