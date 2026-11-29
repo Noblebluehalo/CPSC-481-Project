@@ -1,6 +1,5 @@
 import math
 import copy
-import random
 
 PLAYER_PIECE = 1
 AI_PIECE = 2
@@ -59,6 +58,12 @@ def score_position(game, piece):
 
     return score
 
+def get_ordered_locations(game):
+    """Return legal columns ordered by preference toward the center."""
+    center = game.columns // 2
+    locations = game.get_valid_locations()
+    return sorted(locations, key=lambda col: (abs(col - center), col))
+
 def plain_minimax(game, depth, maximizingPlayer):
     """Plain Minimax without pruning for performance comparison."""
     valid_locations = game.get_valid_locations()
@@ -78,7 +83,7 @@ def plain_minimax(game, depth, maximizingPlayer):
             
     if maximizingPlayer:
         value = -math.inf
-        best_col = random.choice(valid_locations) if valid_locations else None
+        best_col = get_ordered_locations(game)[0] if valid_locations else None
         for col in valid_locations:
             b_copy = copy.deepcopy(game)
             b_copy.drop_piece(col, AI_PIECE)
@@ -90,7 +95,7 @@ def plain_minimax(game, depth, maximizingPlayer):
         return best_col, value, nodes_examined
     else:
         value = math.inf
-        best_col = random.choice(valid_locations) if valid_locations else None
+        best_col = get_ordered_locations(game)[0] if valid_locations else None
         for col in valid_locations:
             b_copy = copy.deepcopy(game)
             b_copy.drop_piece(col, PLAYER_PIECE)
@@ -120,7 +125,7 @@ def minimax(game, depth, alpha, beta, maximizingPlayer):
             
     if maximizingPlayer:
         value = -math.inf
-        best_col = random.choice(valid_locations) if valid_locations else None
+        best_col = get_ordered_locations(game)[0] if valid_locations else None
         for col in valid_locations:
             b_copy = copy.deepcopy(game)
             b_copy.drop_piece(col, AI_PIECE)
@@ -135,7 +140,7 @@ def minimax(game, depth, alpha, beta, maximizingPlayer):
         return best_col, value, nodes_examined
     else:
         value = math.inf
-        best_col = random.choice(valid_locations) if valid_locations else None
+        best_col = get_ordered_locations(game)[0] if valid_locations else None
         for col in valid_locations:
             b_copy = copy.deepcopy(game)
             b_copy.drop_piece(col, PLAYER_PIECE)

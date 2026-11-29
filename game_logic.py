@@ -6,6 +6,9 @@ class ConnectFour:
         self.current_turn = 1 # 1 for Player, 2 for AI
 
     def drop_piece(self, col, piece):
+        if not isinstance(col, int) or col < 0 or col >= self.columns:
+            return -1
+
         for r in range(self.rows-1, -1, -1):
             if self.board[r][col] == 0:
                 self.board[r][col] = piece
@@ -13,8 +16,7 @@ class ConnectFour:
         return -1
 
     def is_valid_location(self, col):
-        # out of range cols count as invalid so the gui cant crash on edge clicks
-        if col < 0 or col >= self.columns:
+        if not isinstance(col, int) or col < 0 or col >= self.columns:
             return False
         return self.board[0][col] == 0
 
