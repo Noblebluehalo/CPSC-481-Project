@@ -4,7 +4,7 @@ from ai_agent import AI_PIECE, PLAYER_PIECE, score_position
 def _open_three_count(game, piece):
     count = 0
     board = game.board
-    opp_piece = PLAYER_PIECE if piece == AI_PIECE else AI_PIECE
+    opponent_piece = PLAYER_PIECE if piece == AI_PIECE else AI_PIECE
 
     windows = []
     for r in range(game.rows):
@@ -20,7 +20,7 @@ def _open_three_count(game, piece):
 
     for window in windows:
         if window.count(piece) == 3 and window.count(0) == 1:
-            if opp_piece not in window:
+            if opponent_piece not in window:
                 count += 1
     return count
 

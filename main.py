@@ -96,7 +96,7 @@ class ConnectFourGUI:
         self.root.title("Connect Four AI")
         self.root.configure(bg=BG)
 
-        # scale factor so stuff isnt tiny on high dpi screens
+        # Keep the interface readable on high-DPI displays.
         self.ui = max(1.0, root.winfo_fpixels("1i") / 96)
         mono = pick_mono_font(root)
         bump = 2 if sys.platform == "darwin" else 0  # mac fonts render smaller

@@ -6,7 +6,7 @@ from game_logic import ConnectFour
 from ai_agent import minimax, plain_minimax, AI_PIECE, PLAYER_PIECE
 
 def test_pruning_efficiency(depth=4):
-    """Compares Plain Minimax and Alpha-Beta Pruning on identical test positions."""
+    """Compare plain minimax and alpha-beta pruning on the same position."""
     print(f"\n--- Pruning Comparison (Depth {depth}) ---")
     game = ConnectFour()
     
