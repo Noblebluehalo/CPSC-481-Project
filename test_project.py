@@ -6,12 +6,40 @@ from explanations import explain_move
 
 
 class ConnectFourTests(unittest.TestCase):
+    def test_all_four_directions_are_recognized_as_wins(self):
+        winning_lines = (
+            ((5, 1), (5, 2), (5, 3), (5, 4)),
+            ((1, 3), (2, 3), (3, 3), (4, 3)),
+            ((1, 1), (2, 2), (3, 3), (4, 4)),
+            ((4, 1), (3, 2), (2, 3), (1, 4)),
+        )
+
+        for piece in (PLAYER_PIECE, AI_PIECE):
+            for cells in winning_lines:
+                with self.subTest(piece=piece, cells=cells):
+                    game = ConnectFour()
+                    for row, col in cells:
+                        game.board[row][col] = piece
+
+                    self.assertTrue(game.check_win(piece))
+                    self.assertCountEqual(game.get_winning_cells(piece), cells)
+
     def test_invalid_columns_are_rejected(self):
         game = ConnectFour()
         self.assertFalse(game.is_valid_location(-1))
         self.assertFalse(game.is_valid_location(7))
         self.assertEqual(game.drop_piece(-1, PLAYER_PIECE), -1)
         self.assertEqual(game.drop_piece(7, PLAYER_PIECE), -1)
+
+    def test_search_does_not_change_the_original_board(self):
+        game = ConnectFour()
+        for col, piece in ((2, PLAYER_PIECE), (3, AI_PIECE), (2, PLAYER_PIECE)):
+            game.drop_piece(col, piece)
+        original_board = [row[:] for row in game.board]
+
+        minimax(game, 2, float("-inf"), float("inf"), True)
+
+        self.assertEqual(game.board, original_board)
 
     def test_full_board_is_draw(self):
         game = ConnectFour()
