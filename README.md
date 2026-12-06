@@ -33,7 +33,7 @@ The software is a desktop application consisting of several interconnected compo
 
 ## Evaluation Metrics
 Performance is quantified through automated testing:
-* **Win/Loss/Draw Rates:** The AI plays at least 100 games per difficulty level against a random legal-move opponent, with starting positions split evenly.
+* **Win/Loss/Draw Rates:** The simulation runs a configurable number of games against a random legal-move opponent and alternates which side moves first.
 * **Efficiency:** Plain minimax and alpha-beta pruning are compared on identical test positions at the same depth. Metrics recorded include decision time and the number of positions examined (excluding animation time).
 * **Tactical Accuracy:** Specific tests check for immediate wins, required blocks, and full columns.
 
@@ -60,3 +60,35 @@ Performance is quantified through automated testing:
 ```bash
 python --version
 ```
+
+### Running the Game
+From the project folder, start the graphical game with:
+
+```bash
+python main.py
+```
+
+### Running the Tests
+Run the unit tests from the project folder:
+
+```bash
+python -m unittest test_project.py
+```
+
+### Running Performance Tests
+Run the minimax comparison and the default 100-game simulation with:
+
+```bash
+python performance_tests.py
+```
+
+The benchmark accepts options to change the random seed, number of simulated
+games, and search depths. For a quick run:
+
+```bash
+python performance_tests.py --seed 17 --games 5 --game-depth 2 --pruning-depth 2
+```
+
+Use `python performance_tests.py --help` to see all available options. The seed
+makes the generated positions and random opponent moves repeatable; measured
+execution times can still vary between runs and computers.
