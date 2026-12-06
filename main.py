@@ -531,7 +531,7 @@ class ConnectFourGUI:
         self.node_meter.set(0, ACCENT)
         for label in (self.time_value, self.node_value, self.depth_value, self.total_value, self.avg_value):
             label.config(text="-")
-        self.why_label.config(text="AI hasnt moved yet.")
+        self.why_label.config(text="AI hasn't moved yet.")
         self.history.config(state=tk.NORMAL)
         self.history.delete("1.0", tk.END)
         self.history.config(state=tk.DISABLED)

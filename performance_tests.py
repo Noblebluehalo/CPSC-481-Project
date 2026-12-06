@@ -10,7 +10,7 @@ def test_pruning_efficiency(depth=4):
     print(f"\n--- Pruning Comparison (Depth {depth}) ---")
     game = ConnectFour()
     
-    # Populate a random mid-game board to give algorithms something to evaluate
+    # Add a few moves to create a mid-game position for comparison.
     for _ in range(8):
         valid = game.get_valid_locations()
         game.drop_piece(random.choice(valid), random.choice([PLAYER_PIECE, AI_PIECE]))
