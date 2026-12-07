@@ -132,6 +132,11 @@ def _leaf_score(game, maximizing_player):
     return score_position(game, AI_PIECE)
 
 
+def _validate_depth(depth, name, minimum):
+    if not isinstance(depth, int) or isinstance(depth, bool) or depth < minimum:
+        raise ValueError(f"{name} must be an integer of at least {minimum}")
+
+
 def _alphabeta(game, depth, alpha, beta, maximizing_player, context):
     context.check_time()
     context.nodes += 1
@@ -206,8 +211,7 @@ def _search_at_depth(game, depth, maximizing_player, context):
 
 def iterative_deepening(game, max_depth, time_limit=None):
     """Search progressively deeper, returning the best fully searched result."""
-    if max_depth < 1:
-        raise ValueError("max_depth must be at least 1")
+    _validate_depth(max_depth, "max_depth", 1)
     if time_limit is not None and time_limit < 0:
         raise ValueError("time_limit must not be negative")
 
@@ -232,6 +236,7 @@ def iterative_deepening(game, max_depth, time_limit=None):
 
 def plain_minimax(game, depth, maximizing_player):
     """Plain Minimax without pruning for performance comparison."""
+    _validate_depth(depth, "depth", 0)
     valid_locations = game.get_valid_locations()
     is_terminal = game.is_terminal_node()
     nodes_examined = 1 
@@ -274,6 +279,7 @@ def plain_minimax(game, depth, maximizing_player):
 
 def minimax(game, depth, alpha, beta, maximizing_player):
     """Transposition-cached minimax with alpha-beta pruning."""
+    _validate_depth(depth, "depth", 0)
     context = _SearchContext()
     col, score = _alphabeta(game, depth, alpha, beta, maximizing_player, context)
     return col, score, context.nodes

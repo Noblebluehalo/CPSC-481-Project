@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from ai_agent import AI_PIECE, PLAYER_PIECE, iterative_deepening, minimax
+from ai_agent import AI_PIECE, PLAYER_PIECE, iterative_deepening, minimax, plain_minimax
 from game_logic import ConnectFour
 from explanations import explain_move
 from main import ConnectFourGUI
@@ -191,6 +191,19 @@ class ConnectFourTests(unittest.TestCase):
         self.assertIn(col, game.get_valid_locations())
         self.assertEqual(nodes, 0)
         self.assertEqual(completed_depth, 0)
+
+    def test_search_functions_reject_invalid_depths(self):
+        game = ConnectFour()
+        invalid_depths = (-1, 1.5, True)
+
+        for depth in invalid_depths:
+            with self.subTest(depth=depth):
+                with self.assertRaises(ValueError):
+                    minimax(game, depth, float("-inf"), float("inf"), True)
+                with self.assertRaises(ValueError):
+                    plain_minimax(game, depth, True)
+                with self.assertRaises(ValueError):
+                    iterative_deepening(game, depth)
 
     def test_move_explanation_recognizes_win(self):
         game = ConnectFour()
