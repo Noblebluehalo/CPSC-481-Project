@@ -6,7 +6,7 @@ import threading
 import time
 import copy
 import sys
-from game_logic import ConnectFour
+from game_logic import ConnectFour, EMPTY
 from ai_agent import iterative_deepening, AI_PIECE, PLAYER_PIECE
 from explanations import explain_move
 
@@ -215,6 +215,7 @@ class ConnectFourGUI:
         self.small_label(setup, "first move")
         self.first_buttons = self.button_row(setup, [(PLAYER_PIECE, "human"), (AI_PIECE, "ai")], self.set_first_move)
         self.small_label(setup, "first move kicks in on restart")
+        FlatButton(setup, "UNDO LAST TURN", self.undo_turn, self.font_small).pack(fill=tk.X, pady=(self.px(4), 0))
         FlatButton(setup, "RESTART  ->", self.confirm_restart, self.font_small, accent=True).pack(fill=tk.X, pady=(self.px(4), 0))
         self.divider(side)
 
@@ -258,7 +259,7 @@ class ConnectFourGUI:
 
         tk.Frame(main, bg=BORDER, height=1).pack(fill=tk.X, padx=self.px(20))
 
-        tk.Label(main, text="click a column or press 1-7  ·  R to restart", bg=BG, fg=DIM, font=self.font_small).pack(side=tk.BOTTOM, pady=(0, self.px(10)))
+        tk.Label(main, text="click a column or press 1-7  ·  U undo turn  ·  R restart", bg=BG, fg=DIM, font=self.font_small).pack(side=tk.BOTTOM, pady=(0, self.px(10)))
 
         self.canvas = tk.Canvas(main, bg=BG, highlightthickness=0, cursor="hand2")
         self.canvas.pack(fill=tk.BOTH, expand=True, padx=self.px(20), pady=self.px(10))
@@ -372,6 +373,8 @@ class ConnectFourGUI:
     def on_key(self, event):
         if event.char in "1234567" and event.char:
             self.try_human_move(int(event.char) - 1)
+        elif event.char.lower() == "u":
+            self.undo_turn()
         elif event.char.lower() == "r":
             self.confirm_restart()
 
@@ -404,10 +407,21 @@ class ConnectFourGUI:
 
         step()
 
-    def after_drop(self, col, piece, elapsed=None, why=None):
+    def after_drop(self, col, piece, elapsed=None, why=None, nodes=0, depth=0):
         row = self.game.drop_piece(col, piece)
         self.last_move = (row, col)
         self.move_count += 1
+        self.move_history.append({
+            "row": row,
+            "col": col,
+            "piece": piece,
+            "elapsed": elapsed,
+            "why": why,
+            "nodes": nodes,
+            "depth": depth,
+        })
+        if piece == AI_PIECE and elapsed is not None:
+            self.update_stats(elapsed, nodes, depth)
         self.move_label.config(text=f"move {self.move_count:02d}")
         self.log_move(piece, col, elapsed)
         if why:
@@ -482,14 +496,27 @@ class ConnectFourGUI:
             self.set_status("NO AI MOVE", RED)
             self.why_label.config(text="The AI search finished without selecting a move.")
             return
-        self.update_stats(result["elapsed"], result["nodes"], result["depth"])
-        self.animate_drop(col, AI_PIECE, lambda: self.after_drop(col, AI_PIECE, result["elapsed"], result["why"]))
+        self.animate_drop(
+            col,
+            AI_PIECE,
+            lambda: self.after_drop(
+                col,
+                AI_PIECE,
+                result["elapsed"],
+                result["why"],
+                result["nodes"],
+                result["depth"],
+            ),
+        )
 
     def update_stats(self, elapsed, nodes, depth):
         self.ai_moves += 1
         self.total_nodes += nodes
         self.total_time += elapsed
 
+        self._show_stats(elapsed, nodes, depth)
+
+    def _show_stats(self, elapsed, nodes, depth):
         # time bar maxes out at 2s, goes amber/red if its getting slow
         color = GREEN if elapsed < 0.5 else ACCENT if elapsed < 1.5 else RED
         self.time_meter.set(elapsed / 2.0, color)
@@ -501,9 +528,27 @@ class ConnectFourGUI:
         self.total_value.config(text=f"{self.total_nodes:,}")
         self.avg_value.config(text=f"{self.total_time / self.ai_moves:.3f}s")
 
-    def log_move(self, piece, col, elapsed=None):
+    def refresh_ai_stats(self):
+        ai_moves = [move for move in self.move_history if move["piece"] == AI_PIECE]
+        self.ai_moves = len(ai_moves)
+        self.total_nodes = sum(move["nodes"] for move in ai_moves)
+        self.total_time = sum(move["elapsed"] for move in ai_moves)
+
+        if ai_moves:
+            last_move = ai_moves[-1]
+            self._show_stats(last_move["elapsed"], last_move["nodes"], last_move["depth"])
+            return
+
+        self.time_meter.set(0, GREEN)
+        self.node_meter.set(0, ACCENT)
+        for label in (self.time_value, self.node_value, self.depth_value, self.total_value, self.avg_value):
+            label.config(text="-")
+
+    def log_move(self, piece, col, elapsed=None, move_number=None):
+        if move_number is None:
+            move_number = self.move_count
         self.history.config(state=tk.NORMAL)
-        self.history.insert(tk.END, f"{self.move_count:02d}  ", "num")
+        self.history.insert(tk.END, f"{move_number:02d}  ", "num")
         if piece == PLAYER_PIECE:
             self.history.insert(tk.END, "YOU", "you")
             self.history.insert(tk.END, f"  col {col + 1}\n")
@@ -540,6 +585,54 @@ class ConnectFourGUI:
         if confirmed:
             self.restart()
 
+    def undo_turn(self):
+        if not self.move_history:
+            return
+
+        self.token += 1
+        self.busy = False
+        self.falling = None
+        self.game_over = False
+        self.win_cells = []
+
+        last_move = self.move_history.pop()
+        moves_to_undo = [last_move]
+        if (
+            last_move["piece"] == AI_PIECE
+            and self.move_history
+            and self.move_history[-1]["piece"] == PLAYER_PIECE
+        ):
+            moves_to_undo.append(self.move_history.pop())
+
+        for move in moves_to_undo:
+            self.game.board[move["row"]][move["col"]] = EMPTY
+
+        self.move_count = len(self.move_history)
+        self.game.current_turn = PLAYER_PIECE
+        self.last_move = (
+            (self.move_history[-1]["row"], self.move_history[-1]["col"])
+            if self.move_history
+            else None
+        )
+        self.move_label.config(text=f"move {self.move_count:02d}")
+        self.why_label.config(text="Your turn. The last turn was undone.")
+        self.refresh_move_history()
+        self.refresh_ai_stats()
+        self.set_status("YOUR TURN", RED)
+        self.draw()
+
+    def refresh_move_history(self):
+        self.history.config(state=tk.NORMAL)
+        self.history.delete("1.0", tk.END)
+        for move_number, move in enumerate(self.move_history, start=1):
+            self.log_move(
+                move["piece"],
+                move["col"],
+                move["elapsed"],
+                move_number,
+            )
+        self.history.config(state=tk.DISABLED)
+
     def restart(self):
         self.token += 1
         self.game = ConnectFour()
@@ -550,6 +643,7 @@ class ConnectFourGUI:
         self.win_cells = []
         self.last_move = None
         self.move_count = 0
+        self.move_history = []
         self.ai_moves = 0
         self.total_nodes = 0
         self.total_time = 0.0

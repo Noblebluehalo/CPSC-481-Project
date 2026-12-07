@@ -174,6 +174,71 @@ class ConnectFourTests(unittest.TestCase):
 
         gui.restart.assert_called_once_with()
 
+    def test_undo_turn_removes_player_move_and_ai_response(self):
+        class Label:
+            def config(self, **options):
+                self.options = options
+
+        gui = ConnectFourGUI.__new__(ConnectFourGUI)
+        gui.game = ConnectFour()
+        player_row = gui.game.drop_piece(0, PLAYER_PIECE)
+        ai_row = gui.game.drop_piece(1, AI_PIECE)
+        gui.move_history = [
+            {"row": player_row, "col": 0, "piece": PLAYER_PIECE},
+            {"row": ai_row, "col": 1, "piece": AI_PIECE},
+        ]
+        gui.move_count = 2
+        gui.token = 7
+        gui.busy = False
+        gui.falling = None
+        gui.game_over = True
+        gui.win_cells = [(5, 0), (5, 1), (5, 2), (5, 3)]
+        gui.move_label = Label()
+        gui.why_label = Label()
+        gui.refresh_move_history = Mock()
+        gui.refresh_ai_stats = Mock()
+        gui.set_status = Mock()
+        gui.draw = Mock()
+
+        ConnectFourGUI.undo_turn(gui)
+
+        self.assertEqual(gui.game.board, [[0] * gui.game.columns for _ in range(gui.game.rows)])
+        self.assertEqual(gui.move_history, [])
+        self.assertEqual(gui.move_count, 0)
+        self.assertEqual(gui.token, 8)
+        self.assertFalse(gui.busy)
+        self.assertFalse(gui.game_over)
+        self.assertEqual(gui.game.current_turn, PLAYER_PIECE)
+        self.assertIsNone(gui.last_move)
+        self.assertEqual(gui.win_cells, [])
+        gui.refresh_move_history.assert_called_once_with()
+        gui.refresh_ai_stats.assert_called_once_with()
+
+    def test_undo_turn_cancels_pending_ai_after_player_move(self):
+        gui = ConnectFourGUI.__new__(ConnectFourGUI)
+        gui.game = ConnectFour()
+        row = gui.game.drop_piece(3, PLAYER_PIECE)
+        gui.move_history = [{"row": row, "col": 3, "piece": PLAYER_PIECE}]
+        gui.move_count = 1
+        gui.token = 11
+        gui.busy = True
+        gui.falling = None
+        gui.game_over = False
+        gui.win_cells = []
+        gui.move_label = Mock()
+        gui.why_label = Mock()
+        gui.refresh_move_history = Mock()
+        gui.refresh_ai_stats = Mock()
+        gui.set_status = Mock()
+        gui.draw = Mock()
+
+        ConnectFourGUI.undo_turn(gui)
+
+        self.assertEqual(gui.game.board, [[0] * gui.game.columns for _ in range(gui.game.rows)])
+        self.assertEqual(gui.token, 12)
+        self.assertFalse(gui.busy)
+        self.assertEqual(gui.game.current_turn, PLAYER_PIECE)
+
     def test_benchmark_fails_if_search_scores_disagree(self):
         with patch("sys.argv", ["performance_tests.py", "--games", "1"]):
             with patch("performance_tests.test_pruning_efficiency", return_value=False):
