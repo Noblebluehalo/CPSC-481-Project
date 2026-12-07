@@ -1,5 +1,6 @@
 import copy
-from ai_agent import AI_PIECE, PLAYER_PIECE, score_position
+from ai_agent import score_position
+from game_logic import AI_PIECE, EMPTY, PLAYER_PIECE
 
 def _open_three_count(game, piece):
     count = 0
@@ -19,7 +20,7 @@ def _open_three_count(game, piece):
             windows.append([board[r + 3 - i][c + i] for i in range(4)])
 
     for window in windows:
-        if window.count(piece) == 3 and window.count(0) == 1:
+        if window.count(piece) == 3 and window.count(EMPTY) == 1:
             if opponent_piece not in window:
                 count += 1
     return count
@@ -28,7 +29,9 @@ def _open_three_count(game, piece):
 def explain_move(game, col, minimax_score=None):
     """Explain why a selected AI move is strong in tactical or positional terms."""
     if not game.is_valid_location(col):
-        return "No move was made because the selected column is full."
+        if isinstance(col, int) and not isinstance(col, bool) and 0 <= col < game.columns:
+            return "No move was made because the selected column is full."
+        return "No move was made because the selected column is invalid."
 
     ai_game = copy.deepcopy(game)
     ai_game.drop_piece(col, AI_PIECE)

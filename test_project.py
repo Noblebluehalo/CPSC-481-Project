@@ -204,6 +204,14 @@ class ConnectFourTests(unittest.TestCase):
             game.drop_piece(col, PLAYER_PIECE)
         self.assertIn("blocks", explain_move(game, 3).lower())
 
+    def test_move_explanation_distinguishes_invalid_and_full_columns(self):
+        game = ConnectFour()
+        for piece in (PLAYER_PIECE, AI_PIECE) * 3:
+            game.drop_piece(4, piece)
+
+        self.assertIn("full", explain_move(game, 4).lower())
+        self.assertIn("invalid", explain_move(game, -1).lower())
+
     def test_move_explanation_includes_center_or_score(self):
         game = ConnectFour()
         explanation = explain_move(game, 3, 125)
