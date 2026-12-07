@@ -1,3 +1,6 @@
+from typing import List, Tuple
+
+
 ROWS = 6
 COLUMNS = 7
 EMPTY = 0
@@ -6,14 +9,14 @@ AI_PIECE = 2
 
 
 class ConnectFour:
-    def __init__(self):
+    def __init__(self) -> None:
         self.rows = ROWS
         self.columns = COLUMNS
         self.board = [[EMPTY for _ in range(self.columns)]
                       for _ in range(self.rows)]
         self.current_turn = PLAYER_PIECE
 
-    def drop_piece(self, col, piece):
+    def drop_piece(self, col: int, piece: int) -> int:
         if not isinstance(col, int) or col < 0 or col >= self.columns:
             return -1
 
@@ -23,22 +26,22 @@ class ConnectFour:
                 return r
         return -1
 
-    def is_valid_location(self, col):
+    def is_valid_location(self, col: int) -> bool:
         if not isinstance(col, int) or col < 0 or col >= self.columns:
             return False
         return self.board[0][col] == EMPTY
 
-    def get_next_open_row(self, col):
+    def get_next_open_row(self, col: int) -> int:
         # Start at the bottom and return the first open slot.
         for r in range(self.rows-1, -1, -1):
             if self.board[r][col] == EMPTY:
                 return r
         return -1
 
-    def get_valid_locations(self):
+    def get_valid_locations(self) -> List[int]:
         return [col for col in range(self.columns) if self.is_valid_location(col)]
 
-    def check_win(self, piece):
+    def check_win(self, piece: int) -> bool:
         # Check across rows.
         for c in range(self.columns-3):
             for r in range(self.rows):
@@ -61,7 +64,7 @@ class ConnectFour:
                     return True
         return False
 
-    def get_winning_cells(self, piece):
+    def get_winning_cells(self, piece: int) -> List[Tuple[int, int]]:
         # Return the four connected cells so the GUI can highlight the win.
         directions = [(0, 1), (1, 0), (1, 1), (-1, 1)]  # right, down, diag down, diag up
         for r in range(self.rows):
@@ -72,7 +75,7 @@ class ConnectFour:
                         return cells
         return []
 
-    def is_draw(self):
+    def is_draw(self) -> bool:
         # The board is full and neither player has connected four.
         return (
             not self.get_valid_locations()
@@ -80,7 +83,7 @@ class ConnectFour:
             and not self.check_win(AI_PIECE)
         )
 
-    def is_terminal_node(self):
+    def is_terminal_node(self) -> bool:
         return (
             self.check_win(PLAYER_PIECE)
             or self.check_win(AI_PIECE)
