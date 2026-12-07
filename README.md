@@ -20,7 +20,7 @@ The goal of this project is to build a Connect Four game where a human plays aga
 
 ## Description of the Software
 The software is a desktop application consisting of several interconnected components:
-* **Front-End / GUI:** Lets the user select a difficulty level, choose who moves first, restart the game, and displays the current turn and game results (win/draw).
+* **Front-End / GUI:** A Tkinter window that lets the user select a difficulty level (Easy, Medium, Hard), choose who moves first, and restart the game. It displays the current turn and announces a win or draw, highlights the winning four, shows a preview piece over the hovered column, and marks the most recent move. A side panel shows AI stats (decision time, positions examined, search depth, totals for the game), the "Why this move?" explanation, and a move history. The window sizes itself to the screen and the board resizes with the window.
 * **AI Engine:** Searches progressively deeper with minimax and alpha-beta pruning, reuses positions through a transposition table, prioritizes immediate wins and forced blocks, and respects a time limit at hard difficulty.
 * **Explanation Module ("Why this move?"):** Uses tactical board checks to identify and display simple tactical reasons for a move, such as completing four in a row or blocking an opponent's win.
 
@@ -30,6 +30,7 @@ The software is a desktop application consisting of several interconnected compo
 * `ai_agent.py`: Contains iterative-deepening minimax, alpha-beta pruning, transposition caching, tactical move ordering, and the heuristic scoring function.
 * `explanations.py`: Handles the board checks to generate the "Why this move?" tactical insights.
 * `performance_tests.py`: Scripts to automate gameplay between the AI and a random opponent to gather performance data.
+* `test_project.py`: Unit tests for move validation, draws, immediate wins and blocks, iterative deepening, and move explanations.
 
 ## Evaluation Metrics
 Performance is quantified through automated testing:
@@ -49,14 +50,78 @@ Performance is quantified through automated testing:
 
 ### System Requirements
 * **OS:** Windows, macOS, or Linux.
-* **Language:** Python 3.x.
-* **Libraries:** `tkinter` (included in standard Python library).
+* **Language:** Python 3.10 or newer (tested on Python 3.13 and 3.14).
+* **Libraries:** Only the Python standard library (`tkinter`, `threading`, `math`, `copy`, `time`, `unittest`). No `pip install` is needed.
 
 ### Installation Instructions
-1. Download and extract the project `.zip` file, or clone the repository.
-2. Open a terminal or command prompt and navigate to the root folder of the project.
-3. Ensure Python 3.x is installed on your system by running:
+1. Download and extract the project `.zip` file, or clone the repository:
 
 ```bash
-python --version
+git clone https://github.com/Noblebluehalo/CPSC-481-Project.git
 ```
+
+2. Open a terminal (macOS/Linux) or Command Prompt/PowerShell (Windows) and go to the root folder of the project:
+
+```bash
+cd CPSC-481-Project
+```
+
+3. Check that Python 3.10 or newer is installed:
+
+```bash
+# Windows
+python --version
+
+# macOS / Linux
+python3 --version
+```
+
+If Python is not installed, download it from https://www.python.org/downloads/ (on Windows, check "Add python.exe to PATH" during setup).
+Video if needed: https://www.youtube.com/watch?v=H_4wrR3wWM8
+
+4. Check that Tkinter is available. This command should finish with no error:
+
+```bash
+# Windows
+python -c "import tkinter"
+
+# macOS / Linux
+python3 -c "import tkinter"
+```
+
+If it fails:
+* **Windows:** Re-run the python.org installer, choose "Modify", and make sure "tcl/tk and IDLE" is checked.
+* **macOS (python.org installer):** Tkinter is included. Reinstall from python.org if it is missing.
+* **macOS (Homebrew Python):** `brew install python-tk`
+* **Ubuntu / Debian Linux:** `sudo apt install python3-tk`
+
+### Running the Application
+From the root folder of the project:
+
+```bash
+# Windows
+python main.py
+
+# macOS / Linux
+python3 main.py
+```
+
+No environment variables or extra setup are needed.
+
+### How to Play
+* Click a column (or press keys **1-7**) to drop your red piece. The AI plays amber.
+* Pick **Easy**, **Medium**, or **Hard** on the left panel. A new difficulty is used starting with the AI's next move.
+* Pick who moves first (**human** or **ai**), then press **Restart** (or the **R** key) to start a new game with that setting.
+* After each AI move, the side panel shows why it chose that move, how long it took, and how many positions it examined.
+
+### Running the Tests and Experiments
+```bash
+# Unit tests (Windows: use python instead of python3)
+python3 -m unittest test_project
+
+# Performance experiments: pruning comparison and AI vs. random opponent games
+python3 performance_tests.py
+```
+
+### Credentials or Test Accounts
+None. The application runs locally and does not require a login.
