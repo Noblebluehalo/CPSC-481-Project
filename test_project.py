@@ -1,4 +1,6 @@
+import io
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import Mock, patch
 
 from ai_agent import AI_PIECE, PLAYER_PIECE, iterative_deepening, minimax, plain_minimax
@@ -160,6 +162,16 @@ class ConnectFourTests(unittest.TestCase):
                     self.assertEqual(performance_tests.main(), 0)
 
         run_simulation.assert_not_called()
+
+    def test_benchmark_reports_win_loss_and_draw_rates(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            performance_tests.run_performance_metrics(games=2, depth=1, seed=19)
+
+        results = output.getvalue()
+        self.assertIn("AI Win Rate:", results)
+        self.assertIn("Player Win Rate:", results)
+        self.assertIn("Draw Rate:", results)
 
     def test_full_board_is_draw(self):
         game = ConnectFour()

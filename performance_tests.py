@@ -93,6 +93,11 @@ def run_performance_metrics(games=100, depth=3, seed=42):
 
     print("\nFinal Results:")
     print(f"AI Wins: {wins} | Losses: {losses} | Draws: {draws}")
+    print(
+        f"AI Win Rate: {wins / games:.1%} | "
+        f"Player Win Rate: {losses / games:.1%} | "
+        f"Draw Rate: {draws / games:.1%}"
+    )
     print(f"Avg AI Decision Time: {total_ai_time / max(1, moves_made):.4f} seconds per move")
     print(f"Avg Nodes Expanded: {total_nodes / max(1, moves_made):.1f} per move")
 

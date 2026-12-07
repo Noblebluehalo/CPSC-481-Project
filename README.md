@@ -157,5 +157,15 @@ Use `python performance_tests.py --help` to see all available options. The seed
 makes the generated positions and random opponent moves repeatable; measured
 execution times can still vary between runs and computers.
 
+To compare plain minimax with alpha-beta pruning without running the game
+simulation:
+
+```bash
+python performance_tests.py --skip-simulation
+```
+
+Simulation results include win, loss, and draw rates as well as counts,
+average decision time, and average search nodes.
+
 ### Credentials or Test Accounts
 None. The application runs locally and does not require a login.
