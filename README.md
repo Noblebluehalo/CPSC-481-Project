@@ -126,6 +126,7 @@ No environment variables or extra setup are needed.
 * Click a column (or press keys **1-7**) to drop your red piece. The AI plays amber.
 * Pick **Easy**, **Medium**, or **Hard** on the left panel. A new difficulty is used starting with the AI's next move.
 * Pick who moves first (**human** or **ai**), then press **Restart** (or the **R** key) to start a new game with that setting.
+* Use **Undo Last Turn** (or press **U**) to take back a turn. After an AI response, it removes both that response and your preceding move. If the AI is still thinking, it cancels the search and restores your turn.
 * After each AI move, the side panel shows why it chose that move, how long it took, and how many positions it examined.
 
 ### Running the Tests
