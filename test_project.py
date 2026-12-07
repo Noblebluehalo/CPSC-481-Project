@@ -3,7 +3,14 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import Mock, patch
 
-from ai_agent import AI_PIECE, PLAYER_PIECE, iterative_deepening, minimax, plain_minimax
+from ai_agent import (
+    AI_PIECE,
+    PLAYER_PIECE,
+    iterative_deepening,
+    minimax,
+    plain_minimax,
+    score_position,
+)
 from game_logic import ConnectFour
 from explanations import explain_move
 from main import ConnectFourGUI
@@ -96,6 +103,27 @@ class ConnectFourTests(unittest.TestCase):
         self.assertEqual(plain_score, pruned_score)
         self.assertIn(plain_col, game.get_valid_locations())
         self.assertIn(pruned_col, game.get_valid_locations())
+
+    def test_position_score_rewards_ai_lines_and_penalizes_player_threats(self):
+        ai_threat = ConnectFour()
+        player_threat = ConnectFour()
+        for col in (0, 1, 2):
+            ai_threat.drop_piece(col, AI_PIECE)
+            player_threat.drop_piece(col, PLAYER_PIECE)
+
+        self.assertGreater(score_position(ai_threat, AI_PIECE), 0)
+        self.assertLess(score_position(player_threat, AI_PIECE), 0)
+
+    def test_position_score_prefers_the_center_column(self):
+        center_position = ConnectFour()
+        edge_position = ConnectFour()
+        center_position.drop_piece(3, AI_PIECE)
+        edge_position.drop_piece(0, AI_PIECE)
+
+        self.assertGreater(
+            score_position(center_position, AI_PIECE),
+            score_position(edge_position, AI_PIECE),
+        )
 
     def test_ai_search_error_is_reported_in_the_interface(self):
         class FinishedThread:
