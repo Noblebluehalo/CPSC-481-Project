@@ -1,9 +1,11 @@
 import unittest
+from unittest.mock import patch
 
 from ai_agent import AI_PIECE, PLAYER_PIECE, iterative_deepening, minimax
 from game_logic import ConnectFour
 from explanations import explain_move
 from main import ConnectFourGUI
+import performance_tests
 
 
 class ConnectFourTests(unittest.TestCase):
@@ -95,6 +97,14 @@ class ConnectFourTests(unittest.TestCase):
         self.assertFalse(gui.busy)
         self.assertEqual(gui.status.options["text"], "AI ERROR")
         self.assertIn("search failed", gui.why_label.options["text"])
+
+    def test_benchmark_fails_if_search_scores_disagree(self):
+        with patch("sys.argv", ["performance_tests.py", "--games", "1"]):
+            with patch("performance_tests.test_pruning_efficiency", return_value=False):
+                with patch("performance_tests.run_performance_metrics") as run_simulation:
+                    self.assertEqual(performance_tests.main(), 1)
+
+        run_simulation.assert_not_called()
 
     def test_full_board_is_draw(self):
         game = ConnectFour()

@@ -46,6 +46,7 @@ def test_pruning_efficiency(depth=4, seed=42):
         print("Success: Both algorithms returned the same minimax score.")
     else:
         print("Error: Algorithms returned different scores!")
+    return score_plain == score_ab
 
 
 def run_performance_metrics(games=100, depth=3, seed=42):
@@ -96,7 +97,7 @@ def run_performance_metrics(games=100, depth=3, seed=42):
     print(f"Avg Nodes Expanded: {total_nodes / max(1, moves_made):.1f} per move")
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(
         description="Compare minimax search and simulate Connect Four games."
     )
@@ -111,9 +112,12 @@ def main():
     if args.game_depth < 1 or args.pruning_depth < 1:
         parser.error("search depths must be at least 1")
 
-    test_pruning_efficiency(args.pruning_depth, args.seed)
+    if not test_pruning_efficiency(args.pruning_depth, args.seed):
+        return 1
+
     run_performance_metrics(args.games, args.game_depth, args.seed)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
