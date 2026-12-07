@@ -1,17 +1,24 @@
+ROWS = 6
+COLUMNS = 7
+EMPTY = 0
+PLAYER_PIECE = 1
+AI_PIECE = 2
+
+
 class ConnectFour:
     def __init__(self):
-        self.rows = 6
-        self.columns = 7
-        self.board = [[0 for _ in range(self.columns)]
+        self.rows = ROWS
+        self.columns = COLUMNS
+        self.board = [[EMPTY for _ in range(self.columns)]
                       for _ in range(self.rows)]
-        self.current_turn = 1  # Player 1, AI 2
+        self.current_turn = PLAYER_PIECE
 
     def drop_piece(self, col, piece):
         if not isinstance(col, int) or col < 0 or col >= self.columns:
             return -1
 
         for r in range(self.rows-1, -1, -1):
-            if self.board[r][col] == 0:
+            if self.board[r][col] == EMPTY:
                 self.board[r][col] = piece
                 return r
         return -1
@@ -19,12 +26,12 @@ class ConnectFour:
     def is_valid_location(self, col):
         if not isinstance(col, int) or col < 0 or col >= self.columns:
             return False
-        return self.board[0][col] == 0
+        return self.board[0][col] == EMPTY
 
     def get_next_open_row(self, col):
         # Start at the bottom and return the first open slot.
         for r in range(self.rows-1, -1, -1):
-            if self.board[r][col] == 0:
+            if self.board[r][col] == EMPTY:
                 return r
         return -1
 
@@ -67,7 +74,15 @@ class ConnectFour:
 
     def is_draw(self):
         # The board is full and neither player has connected four.
-        return len(self.get_valid_locations()) == 0 and not self.check_win(1) and not self.check_win(2)
+        return (
+            not self.get_valid_locations()
+            and not self.check_win(PLAYER_PIECE)
+            and not self.check_win(AI_PIECE)
+        )
 
     def is_terminal_node(self):
-        return self.check_win(1) or self.check_win(2) or len(self.get_valid_locations()) == 0
+        return (
+            self.check_win(PLAYER_PIECE)
+            or self.check_win(AI_PIECE)
+            or not self.get_valid_locations()
+        )

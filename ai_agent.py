@@ -2,9 +2,8 @@ import math
 import copy
 import time
 
-PLAYER_PIECE = 1
-AI_PIECE = 2
-EMPTY = 0
+from game_logic import AI_PIECE, EMPTY, PLAYER_PIECE
+
 WIN_SCORE = 100000000000000
 LOSS_SCORE = -10000000000000
 
