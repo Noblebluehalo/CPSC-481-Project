@@ -18,6 +18,20 @@ The goal of this project is to build a Connect Four game where a human plays aga
 * **Evaluation Function:** A heuristic function scores board positions at the depth limit based on potential lines of four, opponent threats, and center column control. Explicit scores are assigned for terminal wins, losses, and draws.
 * **Datasets:** No external training datasets are used; the AI relies entirely on search algorithms and the manually designed evaluation function.
 
+## AI Search Details
+The AI uses iterative deepening: it searches to increasing depths and keeps the
+best move from the deepest search that finishes. Alpha-beta pruning skips
+branches that cannot change the result, while a transposition table reuses
+results for board positions already seen during the search. Move ordering
+checks immediate wins and forced blocks before preferring columns near the
+center.
+
+At the depth limit, the evaluator scores groups of four cells. It rewards the
+AI for building lines and controlling the center, and reduces the score when
+the opponent has a strong threat. Immediate winning moves are also checked at
+the search boundary so the AI can spot tactical opportunities just beyond its
+current depth.
+
 ## Description of the Software
 The software is a desktop application consisting of several interconnected components:
 * **Front-End / GUI:** Lets the user select a difficulty level, choose who moves first, restart the game, and displays the current turn and game results (win/draw).
