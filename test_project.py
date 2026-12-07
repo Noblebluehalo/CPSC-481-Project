@@ -31,6 +31,18 @@ class ConnectFourTests(unittest.TestCase):
         self.assertEqual(game.drop_piece(-1, PLAYER_PIECE), -1)
         self.assertEqual(game.drop_piece(7, PLAYER_PIECE), -1)
 
+    def test_full_column_rejects_another_piece(self):
+        game = ConnectFour()
+        for piece in (PLAYER_PIECE, AI_PIECE) * 3:
+            self.assertGreaterEqual(game.drop_piece(4, piece), 0)
+        original_board = [row[:] for row in game.board]
+
+        self.assertFalse(game.is_valid_location(4))
+        self.assertEqual(game.get_next_open_row(4), -1)
+        self.assertEqual(game.drop_piece(4, PLAYER_PIECE), -1)
+        self.assertNotIn(4, game.get_valid_locations())
+        self.assertEqual(game.board, original_board)
+
     def test_search_does_not_change_the_original_board(self):
         game = ConnectFour()
         for col, piece in ((2, PLAYER_PIECE), (3, AI_PIECE), (2, PLAYER_PIECE)):
