@@ -152,6 +152,15 @@ class ConnectFourTests(unittest.TestCase):
 
         run_simulation.assert_not_called()
 
+    def test_benchmark_can_skip_game_simulation(self):
+        args = ["performance_tests.py", "--skip-simulation"]
+        with patch("sys.argv", args):
+            with patch("performance_tests.test_pruning_efficiency", return_value=True):
+                with patch("performance_tests.run_performance_metrics") as run_simulation:
+                    self.assertEqual(performance_tests.main(), 0)
+
+        run_simulation.assert_not_called()
+
     def test_full_board_is_draw(self):
         game = ConnectFour()
         pattern = [

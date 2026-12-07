@@ -105,6 +105,11 @@ def main() -> int:
     parser.add_argument("--games", type=int, default=100, help="Simulation games (default: 100)")
     parser.add_argument("--game-depth", type=int, default=3, help="AI simulation search depth")
     parser.add_argument("--pruning-depth", type=int, default=4, help="Search depth for the pruning comparison")
+    parser.add_argument(
+        "--skip-simulation",
+        action="store_true",
+        help="Run the pruning comparison without simulating games",
+    )
     args = parser.parse_args()
 
     if args.games < 1:
@@ -114,6 +119,9 @@ def main() -> int:
 
     if not test_pruning_efficiency(args.pruning_depth, args.seed):
         return 1
+
+    if args.skip_simulation:
+        return 0
 
     run_performance_metrics(args.games, args.game_depth, args.seed)
     return 0
