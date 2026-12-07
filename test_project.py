@@ -3,6 +3,7 @@ import unittest
 from ai_agent import AI_PIECE, PLAYER_PIECE, iterative_deepening, minimax
 from game_logic import ConnectFour
 from explanations import explain_move
+from main import ConnectFourGUI
 
 
 class ConnectFourTests(unittest.TestCase):
@@ -52,6 +53,33 @@ class ConnectFourTests(unittest.TestCase):
         minimax(game, 2, float("-inf"), float("inf"), True)
 
         self.assertEqual(game.board, original_board)
+
+    def test_ai_search_error_is_reported_in_the_interface(self):
+        class FinishedThread:
+            def is_alive(self):
+                return False
+
+        class Label:
+            def config(self, **options):
+                self.options = options
+
+        gui = ConnectFourGUI.__new__(ConnectFourGUI)
+        gui.token = 1
+        gui.busy = True
+        gui.status = Label()
+        gui.why_label = Label()
+        ConnectFourGUI.poll_ai(
+            gui,
+            FinishedThread(),
+            {"error": "RuntimeError: search failed"},
+            token=1,
+            depth=4,
+            ticks=0,
+        )
+
+        self.assertFalse(gui.busy)
+        self.assertEqual(gui.status.options["text"], "AI ERROR")
+        self.assertIn("search failed", gui.why_label.options["text"])
 
     def test_full_board_is_draw(self):
         game = ConnectFour()

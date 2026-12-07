@@ -442,12 +442,18 @@ class ConnectFourGUI:
             # timing only the search, not the animation
             start = time.perf_counter()
             time_limit = HARD_SEARCH_TIME_LIMIT if depth == DIFFICULTIES["HARD"] else None
-            col, score, nodes, completed_depth = iterative_deepening(snapshot, depth, time_limit)
+            try:
+                col, score, nodes, completed_depth = iterative_deepening(snapshot, depth, time_limit)
+                why = explain_move(snapshot, col, score) if col is not None else ""
+            except Exception as error:
+                result["error"] = f"{type(error).__name__}: {error}"
+                return
+
             result["elapsed"] = time.perf_counter() - start
             result["col"] = col
             result["nodes"] = nodes
             result["depth"] = completed_depth
-            result["why"] = explain_move(snapshot, col, score) if col is not None else ""
+            result["why"] = why
 
         thread = threading.Thread(target=worker, daemon=True)
         thread.start()
@@ -463,9 +469,17 @@ class ConnectFourGUI:
             self.root.after(50, self.poll_ai, thread, result, token, depth, ticks + 1)
             return
 
+        if "error" in result:
+            self.busy = False
+            self.set_status("AI ERROR", RED)
+            self.why_label.config(text=f"AI search failed: {result['error']}")
+            return
+
         col = result.get("col")
         if col is None:
             self.busy = False
+            self.set_status("NO AI MOVE", RED)
+            self.why_label.config(text="The AI search finished without selecting a move.")
             return
         self.update_stats(result["elapsed"], result["nodes"], result["depth"])
         self.animate_drop(col, AI_PIECE, lambda: self.after_drop(col, AI_PIECE, result["elapsed"], result["why"]))
