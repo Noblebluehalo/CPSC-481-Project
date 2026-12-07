@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from ai_agent import AI_PIECE, PLAYER_PIECE, iterative_deepening, minimax
 from game_logic import ConnectFour
@@ -97,6 +97,28 @@ class ConnectFourTests(unittest.TestCase):
         self.assertFalse(gui.busy)
         self.assertEqual(gui.status.options["text"], "AI ERROR")
         self.assertIn("search failed", gui.why_label.options["text"])
+
+    def test_restart_requires_confirmation_during_a_game(self):
+        gui = ConnectFourGUI.__new__(ConnectFourGUI)
+        gui.move_count = 2
+        gui.game_over = False
+        gui.root = object()
+        gui.restart = Mock()
+
+        with patch("main.messagebox.askyesno", return_value=False) as ask:
+            gui.confirm_restart()
+
+        ask.assert_called_once_with(
+            "Restart game",
+            "Restart and clear the current game?",
+            parent=gui.root,
+        )
+        gui.restart.assert_not_called()
+
+        with patch("main.messagebox.askyesno", return_value=True):
+            gui.confirm_restart()
+
+        gui.restart.assert_called_once_with()
 
     def test_benchmark_fails_if_search_scores_disagree(self):
         with patch("sys.argv", ["performance_tests.py", "--games", "1"]):

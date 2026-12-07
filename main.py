@@ -1,5 +1,6 @@
 import tkinter as tk
 import tkinter.font as tkfont
+from tkinter import messagebox
 import math
 import threading
 import time
@@ -214,7 +215,7 @@ class ConnectFourGUI:
         self.small_label(setup, "first move")
         self.first_buttons = self.button_row(setup, [(PLAYER_PIECE, "human"), (AI_PIECE, "ai")], self.set_first_move)
         self.small_label(setup, "first move kicks in on restart")
-        FlatButton(setup, "RESTART  ->", self.restart, self.font_small, accent=True).pack(fill=tk.X, pady=(self.px(4), 0))
+        FlatButton(setup, "RESTART  ->", self.confirm_restart, self.font_small, accent=True).pack(fill=tk.X, pady=(self.px(4), 0))
         self.divider(side)
 
         stats = self.section(side, "AI STATS")
@@ -372,7 +373,7 @@ class ConnectFourGUI:
         if event.char in "1234567" and event.char:
             self.try_human_move(int(event.char) - 1)
         elif event.char.lower() == "r":
-            self.restart()
+            self.confirm_restart()
 
     def try_human_move(self, col):
         if not self.can_human_move() or not self.game.is_valid_location(col):
@@ -525,6 +526,19 @@ class ConnectFourGUI:
         self.first_move = who
         for key, b in self.first_buttons.items():
             b.set_selected(key == who)
+
+    def confirm_restart(self):
+        if self.move_count == 0 or self.game_over:
+            self.restart()
+            return
+
+        confirmed = messagebox.askyesno(
+            "Restart game",
+            "Restart and clear the current game?",
+            parent=self.root,
+        )
+        if confirmed:
+            self.restart()
 
     def restart(self):
         self.token += 1
