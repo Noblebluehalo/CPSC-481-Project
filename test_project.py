@@ -109,7 +109,26 @@ class ConnectFourTests(unittest.TestCase):
         game.board = pattern
         self.assertFalse(game.check_win(PLAYER_PIECE))
         self.assertFalse(game.check_win(AI_PIECE))
+        self.assertTrue(game.is_draw())
         self.assertTrue(game.is_terminal_node())
+
+        col, score, nodes, completed_depth = iterative_deepening(game, 4)
+        self.assertIsNone(col)
+        self.assertEqual(score, 0)
+        self.assertEqual(nodes, 0)
+        self.assertEqual(completed_depth, 0)
+
+    def test_iterative_deepening_does_not_move_after_a_win(self):
+        game = ConnectFour()
+        for col in (0, 1, 2, 3):
+            game.drop_piece(col, AI_PIECE)
+
+        col, score, nodes, completed_depth = iterative_deepening(game, 4)
+
+        self.assertIsNone(col)
+        self.assertGreater(score, 0)
+        self.assertEqual(nodes, 0)
+        self.assertEqual(completed_depth, 0)
 
     def test_ai_takes_immediate_win(self):
         game = ConnectFour()
