@@ -18,6 +18,20 @@ The goal of this project is to build a Connect Four game where a human plays aga
 * **Evaluation Function:** A heuristic function scores board positions at the depth limit based on potential lines of four, opponent threats, and center column control. Explicit scores are assigned for terminal wins, losses, and draws.
 * **Datasets:** No external training datasets are used; the AI relies entirely on search algorithms and the manually designed evaluation function.
 
+## AI Search Details
+The AI uses iterative deepening: it searches to increasing depths and keeps the
+best move from the deepest search that finishes. Alpha-beta pruning skips
+branches that cannot change the result, while a transposition table reuses
+results for board positions already seen during the search. Move ordering
+checks immediate wins and forced blocks before preferring columns near the
+center.
+
+At the depth limit, the evaluator scores groups of four cells. It rewards the
+AI for building lines and controlling the center, and reduces the score when
+the opponent has a strong threat. Immediate winning moves are also checked at
+the search boundary so the AI can spot tactical opportunities just beyond its
+current depth.
+
 ## Description of the Software
 The software is a desktop application consisting of several interconnected components:
 * **Front-End / GUI:** A Tkinter window that lets the user select a difficulty level (Easy, Medium, Hard), choose who moves first, and restart the game. It displays the current turn and announces a win or draw, highlights the winning four, shows a preview piece over the hovered column, and marks the most recent move. A side panel shows AI stats (decision time, positions examined, search depth, totals for the game), the "Why this move?" explanation, and a move history. The window sizes itself to the screen and the board resizes with the window.
@@ -34,7 +48,7 @@ The software is a desktop application consisting of several interconnected compo
 
 ## Evaluation Metrics
 Performance is quantified through automated testing:
-* **Win/Loss/Draw Rates:** The AI plays at least 100 games per difficulty level against a random legal-move opponent, with starting positions split evenly.
+* **Win/Loss/Draw Rates:** The simulation runs a configurable number of games against a random legal-move opponent and alternates which side moves first.
 * **Efficiency:** Plain minimax and alpha-beta pruning are compared on identical test positions at the same depth. Metrics recorded include decision time and the number of positions examined (excluding animation time).
 * **Tactical Accuracy:** Specific tests check for immediate wins, required blocks, and full columns.
 
@@ -114,14 +128,34 @@ No environment variables or extra setup are needed.
 * Pick who moves first (**human** or **ai**), then press **Restart** (or the **R** key) to start a new game with that setting.
 * After each AI move, the side panel shows why it chose that move, how long it took, and how many positions it examined.
 
-### Running the Tests and Experiments
-```bash
-# Unit tests (Windows: use python instead of python3)
-python3 -m unittest test_project
+### Running the Tests
+Run the unit tests from the project folder:
 
-# Performance experiments: pruning comparison and AI vs. random opponent games
-python3 performance_tests.py
+```bash
+# Windows
+python -m unittest test_project
+
+# macOS / Linux
+python3 -m unittest test_project
 ```
+
+### Running Performance Tests
+Run the minimax comparison and the default 100-game simulation with (use `python3` on macOS / Linux):
+
+```bash
+python performance_tests.py
+```
+
+The benchmark accepts options to change the random seed, number of simulated
+games, and search depths. For a quick run:
+
+```bash
+python performance_tests.py --seed 17 --games 5 --game-depth 2 --pruning-depth 2
+```
+
+Use `python performance_tests.py --help` to see all available options. The seed
+makes the generated positions and random opponent moves repeatable; measured
+execution times can still vary between runs and computers.
 
 ### Credentials or Test Accounts
 None. The application runs locally and does not require a login.

@@ -1,17 +1,132 @@
 import unittest
+from unittest.mock import Mock, patch
 
 from ai_agent import AI_PIECE, PLAYER_PIECE, iterative_deepening, minimax
 from game_logic import ConnectFour
 from explanations import explain_move
+from main import ConnectFourGUI
+import performance_tests
 
 
 class ConnectFourTests(unittest.TestCase):
+    def test_all_four_directions_are_recognized_as_wins(self):
+        winning_lines = (
+            ((5, 1), (5, 2), (5, 3), (5, 4)),
+            ((1, 3), (2, 3), (3, 3), (4, 3)),
+            ((1, 1), (2, 2), (3, 3), (4, 4)),
+            ((4, 1), (3, 2), (2, 3), (1, 4)),
+        )
+
+        for piece in (PLAYER_PIECE, AI_PIECE):
+            for cells in winning_lines:
+                with self.subTest(piece=piece, cells=cells):
+                    game = ConnectFour()
+                    for row, col in cells:
+                        game.board[row][col] = piece
+
+                    self.assertTrue(game.check_win(piece))
+                    self.assertCountEqual(game.get_winning_cells(piece), cells)
+
     def test_invalid_columns_are_rejected(self):
         game = ConnectFour()
         self.assertFalse(game.is_valid_location(-1))
         self.assertFalse(game.is_valid_location(7))
         self.assertEqual(game.drop_piece(-1, PLAYER_PIECE), -1)
         self.assertEqual(game.drop_piece(7, PLAYER_PIECE), -1)
+        self.assertEqual(game.get_next_open_row(-1), -1)
+        self.assertEqual(game.get_next_open_row(7), -1)
+        self.assertEqual(game.get_next_open_row(True), -1)
+        self.assertFalse(game.is_valid_location(True))
+
+    def test_invalid_pieces_are_rejected(self):
+        game = ConnectFour()
+        original_board = [row[:] for row in game.board]
+
+        self.assertEqual(game.drop_piece(0, 0), -1)
+        self.assertEqual(game.drop_piece(0, 3), -1)
+        self.assertEqual(game.drop_piece(0, True), -1)
+        self.assertFalse(game.check_win(0))
+        self.assertEqual(game.get_winning_cells(0), [])
+        self.assertEqual(game.board, original_board)
+
+    def test_full_column_rejects_another_piece(self):
+        game = ConnectFour()
+        for piece in (PLAYER_PIECE, AI_PIECE) * 3:
+            self.assertGreaterEqual(game.drop_piece(4, piece), 0)
+        original_board = [row[:] for row in game.board]
+
+        self.assertFalse(game.is_valid_location(4))
+        self.assertEqual(game.get_next_open_row(4), -1)
+        self.assertEqual(game.drop_piece(4, PLAYER_PIECE), -1)
+        self.assertNotIn(4, game.get_valid_locations())
+        self.assertEqual(game.board, original_board)
+
+    def test_search_does_not_change_the_original_board(self):
+        game = ConnectFour()
+        for col, piece in ((2, PLAYER_PIECE), (3, AI_PIECE), (2, PLAYER_PIECE)):
+            game.drop_piece(col, piece)
+        original_board = [row[:] for row in game.board]
+
+        minimax(game, 2, float("-inf"), float("inf"), True)
+
+        self.assertEqual(game.board, original_board)
+
+    def test_ai_search_error_is_reported_in_the_interface(self):
+        class FinishedThread:
+            def is_alive(self):
+                return False
+
+        class Label:
+            def config(self, **options):
+                self.options = options
+
+        gui = ConnectFourGUI.__new__(ConnectFourGUI)
+        gui.token = 1
+        gui.busy = True
+        gui.status = Label()
+        gui.why_label = Label()
+        ConnectFourGUI.poll_ai(
+            gui,
+            FinishedThread(),
+            {"error": "RuntimeError: search failed"},
+            token=1,
+            depth=4,
+            ticks=0,
+        )
+
+        self.assertFalse(gui.busy)
+        self.assertEqual(gui.status.options["text"], "AI ERROR")
+        self.assertIn("search failed", gui.why_label.options["text"])
+
+    def test_restart_requires_confirmation_during_a_game(self):
+        gui = ConnectFourGUI.__new__(ConnectFourGUI)
+        gui.move_count = 2
+        gui.game_over = False
+        gui.root = object()
+        gui.restart = Mock()
+
+        with patch("main.messagebox.askyesno", return_value=False) as ask:
+            gui.confirm_restart()
+
+        ask.assert_called_once_with(
+            "Restart game",
+            "Restart and clear the current game?",
+            parent=gui.root,
+        )
+        gui.restart.assert_not_called()
+
+        with patch("main.messagebox.askyesno", return_value=True):
+            gui.confirm_restart()
+
+        gui.restart.assert_called_once_with()
+
+    def test_benchmark_fails_if_search_scores_disagree(self):
+        with patch("sys.argv", ["performance_tests.py", "--games", "1"]):
+            with patch("performance_tests.test_pruning_efficiency", return_value=False):
+                with patch("performance_tests.run_performance_metrics") as run_simulation:
+                    self.assertEqual(performance_tests.main(), 1)
+
+        run_simulation.assert_not_called()
 
     def test_full_board_is_draw(self):
         game = ConnectFour()
@@ -26,7 +141,26 @@ class ConnectFourTests(unittest.TestCase):
         game.board = pattern
         self.assertFalse(game.check_win(PLAYER_PIECE))
         self.assertFalse(game.check_win(AI_PIECE))
+        self.assertTrue(game.is_draw())
         self.assertTrue(game.is_terminal_node())
+
+        col, score, nodes, completed_depth = iterative_deepening(game, 4)
+        self.assertIsNone(col)
+        self.assertEqual(score, 0)
+        self.assertEqual(nodes, 0)
+        self.assertEqual(completed_depth, 0)
+
+    def test_iterative_deepening_does_not_move_after_a_win(self):
+        game = ConnectFour()
+        for col in (0, 1, 2, 3):
+            game.drop_piece(col, AI_PIECE)
+
+        col, score, nodes, completed_depth = iterative_deepening(game, 4)
+
+        self.assertIsNone(col)
+        self.assertGreater(score, 0)
+        self.assertEqual(nodes, 0)
+        self.assertEqual(completed_depth, 0)
 
     def test_ai_takes_immediate_win(self):
         game = ConnectFour()

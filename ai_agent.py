@@ -2,9 +2,8 @@ import math
 import copy
 import time
 
-PLAYER_PIECE = 1
-AI_PIECE = 2
-EMPTY = 0
+from game_logic import AI_PIECE, EMPTY, PLAYER_PIECE
+
 WIN_SCORE = 100000000000000
 LOSS_SCORE = -10000000000000
 
@@ -33,27 +32,27 @@ def score_position(game, piece):
     center_count = center_array.count(piece)
     score += center_count * 3
 
-    # Horizontal
+    # Score windows in each row.
     for r in range(game.rows):
         row_array = board[r]
         for c in range(game.columns-3):
             window = row_array[c:c+4]
             score += evaluate_window(window, piece)
 
-    # Vertical
+    # Score windows in each column.
     for c in range(game.columns):
         col_array = [board[r][c] for r in range(game.rows)]
         for r in range(game.rows-3):
             window = col_array[r:r+4]
             score += evaluate_window(window, piece)
 
-    # Positive Diagonal (NEW)
+    # Score down-right diagonals.
     for r in range(game.rows-3):
         for c in range(game.columns-3):
             window = [board[r+i][c+i] for i in range(4)]
             score += evaluate_window(window, piece)
 
-    # Negative Diagonal (NEW)
+    # Score down-left diagonals.
     for r in range(game.rows-3):
         for c in range(game.columns-3):
             window = [board[r+3-i][c+i] for i in range(4)]
@@ -231,7 +230,7 @@ def iterative_deepening(game, max_depth, time_limit=None):
             completed_depth = depth
     return best_col, best_score, context.nodes, completed_depth
 
-def plain_minimax(game, depth, maximizingPlayer):
+def plain_minimax(game, depth, maximizing_player):
     """Plain Minimax without pruning for performance comparison."""
     valid_locations = game.get_valid_locations()
     is_terminal = game.is_terminal_node()
@@ -240,15 +239,15 @@ def plain_minimax(game, depth, maximizingPlayer):
     if depth == 0 or is_terminal:
         if is_terminal:
             if game.check_win(AI_PIECE):
-                return (None, 100000000000000, nodes_examined)
+                return (None, WIN_SCORE, nodes_examined)
             elif game.check_win(PLAYER_PIECE):
-                return (None, -10000000000000, nodes_examined)
+                return (None, LOSS_SCORE, nodes_examined)
             else:
                 return (None, 0, nodes_examined)
         else:
-            return (None, _leaf_score(game, maximizingPlayer), nodes_examined)
+            return (None, _leaf_score(game, maximizing_player), nodes_examined)
             
-    if maximizingPlayer:
+    if maximizing_player:
         value = -math.inf
         best_col = get_ordered_locations(game)[0] if valid_locations else None
         for col in valid_locations:
@@ -273,8 +272,8 @@ def plain_minimax(game, depth, maximizingPlayer):
                 best_col = col
         return best_col, value, nodes_examined
 
-def minimax(game, depth, alpha, beta, maximizingPlayer):
+def minimax(game, depth, alpha, beta, maximizing_player):
     """Transposition-cached minimax with alpha-beta pruning."""
     context = _SearchContext()
-    col, score = _alphabeta(game, depth, alpha, beta, maximizingPlayer, context)
+    col, score = _alphabeta(game, depth, alpha, beta, maximizing_player, context)
     return col, score, context.nodes

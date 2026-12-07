@@ -1,5 +1,6 @@
 import tkinter as tk
 import tkinter.font as tkfont
+from tkinter import messagebox
 import math
 import threading
 import time
@@ -96,7 +97,7 @@ class ConnectFourGUI:
         self.root.title("Connect Four AI")
         self.root.configure(bg=BG)
 
-        # scale factor so stuff isnt tiny on high dpi screens
+        # Keep the interface readable on high-DPI displays.
         self.ui = max(1.0, root.winfo_fpixels("1i") / 96)
         mono = pick_mono_font(root)
         bump = 2 if sys.platform == "darwin" else 0  # mac fonts render smaller
@@ -214,7 +215,7 @@ class ConnectFourGUI:
         self.small_label(setup, "first move")
         self.first_buttons = self.button_row(setup, [(PLAYER_PIECE, "human"), (AI_PIECE, "ai")], self.set_first_move)
         self.small_label(setup, "first move kicks in on restart")
-        FlatButton(setup, "RESTART  ->", self.restart, self.font_small, accent=True).pack(fill=tk.X, pady=(self.px(4), 0))
+        FlatButton(setup, "RESTART  ->", self.confirm_restart, self.font_small, accent=True).pack(fill=tk.X, pady=(self.px(4), 0))
         self.divider(side)
 
         stats = self.section(side, "AI STATS")
@@ -372,7 +373,7 @@ class ConnectFourGUI:
         if event.char in "1234567" and event.char:
             self.try_human_move(int(event.char) - 1)
         elif event.char.lower() == "r":
-            self.restart()
+            self.confirm_restart()
 
     def try_human_move(self, col):
         if not self.can_human_move() or not self.game.is_valid_location(col):
@@ -442,12 +443,18 @@ class ConnectFourGUI:
             # timing only the search, not the animation
             start = time.perf_counter()
             time_limit = HARD_SEARCH_TIME_LIMIT if depth == DIFFICULTIES["HARD"] else None
-            col, score, nodes, completed_depth = iterative_deepening(snapshot, depth, time_limit)
+            try:
+                col, score, nodes, completed_depth = iterative_deepening(snapshot, depth, time_limit)
+                why = explain_move(snapshot, col, score) if col is not None else ""
+            except Exception as error:
+                result["error"] = f"{type(error).__name__}: {error}"
+                return
+
             result["elapsed"] = time.perf_counter() - start
             result["col"] = col
             result["nodes"] = nodes
             result["depth"] = completed_depth
-            result["why"] = explain_move(snapshot, col, score) if col is not None else ""
+            result["why"] = why
 
         thread = threading.Thread(target=worker, daemon=True)
         thread.start()
@@ -463,9 +470,17 @@ class ConnectFourGUI:
             self.root.after(50, self.poll_ai, thread, result, token, depth, ticks + 1)
             return
 
+        if "error" in result:
+            self.busy = False
+            self.set_status("AI ERROR", RED)
+            self.why_label.config(text=f"AI search failed: {result['error']}")
+            return
+
         col = result.get("col")
         if col is None:
             self.busy = False
+            self.set_status("NO AI MOVE", RED)
+            self.why_label.config(text="The AI search finished without selecting a move.")
             return
         self.update_stats(result["elapsed"], result["nodes"], result["depth"])
         self.animate_drop(col, AI_PIECE, lambda: self.after_drop(col, AI_PIECE, result["elapsed"], result["why"]))
@@ -512,6 +527,19 @@ class ConnectFourGUI:
         for key, b in self.first_buttons.items():
             b.set_selected(key == who)
 
+    def confirm_restart(self):
+        if self.move_count == 0 or self.game_over:
+            self.restart()
+            return
+
+        confirmed = messagebox.askyesno(
+            "Restart game",
+            "Restart and clear the current game?",
+            parent=self.root,
+        )
+        if confirmed:
+            self.restart()
+
     def restart(self):
         self.token += 1
         self.game = ConnectFour()
@@ -531,7 +559,7 @@ class ConnectFourGUI:
         self.node_meter.set(0, ACCENT)
         for label in (self.time_value, self.node_value, self.depth_value, self.total_value, self.avg_value):
             label.config(text="-")
-        self.why_label.config(text="AI hasnt moved yet.")
+        self.why_label.config(text="AI hasn't moved yet.")
         self.history.config(state=tk.NORMAL)
         self.history.delete("1.0", tk.END)
         self.history.config(state=tk.DISABLED)
