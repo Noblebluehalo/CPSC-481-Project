@@ -71,6 +71,30 @@ class ConnectFourTests(unittest.TestCase):
 
         self.assertEqual(game.board, original_board)
 
+    def test_plain_and_pruned_minimax_agree_on_position_score(self):
+        game = ConnectFour()
+        moves = (
+            (3, PLAYER_PIECE),
+            (2, AI_PIECE),
+            (4, PLAYER_PIECE),
+            (3, AI_PIECE),
+            (1, PLAYER_PIECE),
+            (5, AI_PIECE),
+            (0, PLAYER_PIECE),
+            (6, AI_PIECE),
+        )
+        for col, piece in moves:
+            game.drop_piece(col, piece)
+
+        plain_col, plain_score, _ = plain_minimax(game, 3, True)
+        pruned_col, pruned_score, _ = minimax(
+            game, 3, float("-inf"), float("inf"), True
+        )
+
+        self.assertEqual(plain_score, pruned_score)
+        self.assertIn(plain_col, game.get_valid_locations())
+        self.assertIn(pruned_col, game.get_valid_locations())
+
     def test_ai_search_error_is_reported_in_the_interface(self):
         class FinishedThread:
             def is_alive(self):
