@@ -31,6 +31,21 @@ class ConnectFourTests(unittest.TestCase):
         self.assertFalse(game.is_valid_location(7))
         self.assertEqual(game.drop_piece(-1, PLAYER_PIECE), -1)
         self.assertEqual(game.drop_piece(7, PLAYER_PIECE), -1)
+        self.assertEqual(game.get_next_open_row(-1), -1)
+        self.assertEqual(game.get_next_open_row(7), -1)
+        self.assertEqual(game.get_next_open_row(True), -1)
+        self.assertFalse(game.is_valid_location(True))
+
+    def test_invalid_pieces_are_rejected(self):
+        game = ConnectFour()
+        original_board = [row[:] for row in game.board]
+
+        self.assertEqual(game.drop_piece(0, 0), -1)
+        self.assertEqual(game.drop_piece(0, 3), -1)
+        self.assertEqual(game.drop_piece(0, True), -1)
+        self.assertFalse(game.check_win(0))
+        self.assertEqual(game.get_winning_cells(0), [])
+        self.assertEqual(game.board, original_board)
 
     def test_full_column_rejects_another_piece(self):
         game = ConnectFour()

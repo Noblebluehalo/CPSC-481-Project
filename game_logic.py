@@ -17,7 +17,14 @@ class ConnectFour:
         self.current_turn = PLAYER_PIECE
 
     def drop_piece(self, col: int, piece: int) -> int:
-        if not isinstance(col, int) or col < 0 or col >= self.columns:
+        if (
+            not isinstance(col, int)
+            or isinstance(col, bool)
+            or col < 0
+            or col >= self.columns
+            or isinstance(piece, bool)
+            or piece not in (PLAYER_PIECE, AI_PIECE)
+        ):
             return -1
 
         for r in range(self.rows-1, -1, -1):
@@ -27,11 +34,14 @@ class ConnectFour:
         return -1
 
     def is_valid_location(self, col: int) -> bool:
-        if not isinstance(col, int) or col < 0 or col >= self.columns:
+        if not isinstance(col, int) or isinstance(col, bool) or col < 0 or col >= self.columns:
             return False
         return self.board[0][col] == EMPTY
 
     def get_next_open_row(self, col: int) -> int:
+        if not isinstance(col, int) or isinstance(col, bool) or col < 0 or col >= self.columns:
+            return -1
+
         # Start at the bottom and return the first open slot.
         for r in range(self.rows-1, -1, -1):
             if self.board[r][col] == EMPTY:
@@ -42,6 +52,9 @@ class ConnectFour:
         return [col for col in range(self.columns) if self.is_valid_location(col)]
 
     def check_win(self, piece: int) -> bool:
+        if piece not in (PLAYER_PIECE, AI_PIECE):
+            return False
+
         # Check across rows.
         for c in range(self.columns-3):
             for r in range(self.rows):
@@ -65,6 +78,9 @@ class ConnectFour:
         return False
 
     def get_winning_cells(self, piece: int) -> List[Tuple[int, int]]:
+        if piece not in (PLAYER_PIECE, AI_PIECE):
+            return []
+
         # Return the four connected cells so the GUI can highlight the win.
         directions = [(0, 1), (1, 0), (1, 1), (-1, 1)]  # right, down, diag down, diag up
         for r in range(self.rows):
