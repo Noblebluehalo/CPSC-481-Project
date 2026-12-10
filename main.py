@@ -7,7 +7,7 @@ import time
 import copy
 import sys
 from game_logic import ConnectFour, EMPTY
-from ai_agent import iterative_deepening, AI_PIECE, PLAYER_PIECE
+from ai_agent import iterative_deepening, AI_PIECE, PLAYER_PIECE, WIN_SCORE, LOSS_SCORE
 from explanations import explain_move
 
 # Colors, going for that dark editor look w/ amber as the main accent
@@ -222,6 +222,8 @@ class ConnectFourGUI:
         stats = self.section(side, "AI STATS")
         self.time_meter, self.time_value = self.stat_row(stats, "decision time", meter=True)
         self.node_meter, self.node_value = self.stat_row(stats, "nodes checked", meter=True)
+        self.pruned_meter, self.pruned_value = self.stat_row(stats, "pruned (est.)", meter=True)
+        _, self.score_value = self.stat_row(stats, "board score")
         _, self.depth_value = self.stat_row(stats, "search depth")
         _, self.total_value = self.stat_row(stats, "nodes this game")
         _, self.avg_value = self.stat_row(stats, "avg time / move")
@@ -407,7 +409,7 @@ class ConnectFourGUI:
 
         step()
 
-    def after_drop(self, col, piece, elapsed=None, why=None, nodes=0, depth=0):
+    def after_drop(self, col, piece, elapsed=None, why=None, nodes=0, depth=0, score=0):
         row = self.game.drop_piece(col, piece)
         self.last_move = (row, col)
         self.move_count += 1
@@ -419,9 +421,10 @@ class ConnectFourGUI:
             "why": why,
             "nodes": nodes,
             "depth": depth,
+            "score": score,
         })
         if piece == AI_PIECE and elapsed is not None:
-            self.update_stats(elapsed, nodes, depth)
+            self.update_stats(elapsed, nodes, depth, score)
         self.move_label.config(text=f"move {self.move_count:02d}")
         self.log_move(piece, col, elapsed)
         if why:
@@ -467,6 +470,7 @@ class ConnectFourGUI:
             result["elapsed"] = time.perf_counter() - start
             result["col"] = col
             result["nodes"] = nodes
+            result["score"] = score
             result["depth"] = completed_depth
             result["why"] = why
 
@@ -506,17 +510,31 @@ class ConnectFourGUI:
                 result["why"],
                 result["nodes"],
                 result["depth"],
+                result["score"],
             ),
         )
 
-    def update_stats(self, elapsed, nodes, depth):
+    def full_tree_size(self, depth):
+        # how many positions a search w/ no pruning would check at this depth (7 + 49 + 343...)
+        # assumes all 7 cols are open so its an estimate, gets less accurate late game when cols fill up
+        return sum(self.game.columns ** k for k in range(depth + 1))
+
+    def format_score(self, score):
+        # win/loss scores are huge numbers so just show WIN or LOSS for those
+        if score >= WIN_SCORE:
+            return "WIN", GREEN
+        if score <= LOSS_SCORE:
+            return "LOSS", RED
+        return f"{score:+,}", TEXT
+
+    def update_stats(self, elapsed, nodes, depth, score):
         self.ai_moves += 1
         self.total_nodes += nodes
         self.total_time += elapsed
 
-        self._show_stats(elapsed, nodes, depth)
+        self._show_stats(elapsed, nodes, depth, score)
 
-    def _show_stats(self, elapsed, nodes, depth):
+    def _show_stats(self, elapsed, nodes, depth, score):
         # time bar maxes out at 2s, goes amber/red if its getting slow
         color = GREEN if elapsed < 0.5 else ACCENT if elapsed < 1.5 else RED
         self.time_meter.set(elapsed / 2.0, color)
@@ -524,6 +542,18 @@ class ConnectFourGUI:
         # nodes on a log scale cause hard mode is way bigger than easy
         self.node_meter.set(math.log10(nodes + 1) / 5, ACCENT)
         self.node_value.config(text=f"{nodes:,}")
+
+        # % pruned = how much smaller our search was vs checking every position
+        if depth > 0:
+            pruned = max(0.0, 1 - nodes / self.full_tree_size(depth))
+            self.pruned_meter.set(pruned, GREEN)
+            self.pruned_value.config(text=f"{pruned:.0%}")
+        else:
+            self.pruned_meter.set(0, GREEN)
+            self.pruned_value.config(text="-")
+
+        score_text, score_color = self.format_score(score)
+        self.score_value.config(text=score_text, fg=score_color)
         self.depth_value.config(text=str(depth))
         self.total_value.config(text=f"{self.total_nodes:,}")
         self.avg_value.config(text=f"{self.total_time / self.ai_moves:.3f}s")
@@ -536,13 +566,14 @@ class ConnectFourGUI:
 
         if ai_moves:
             last_move = ai_moves[-1]
-            self._show_stats(last_move["elapsed"], last_move["nodes"], last_move["depth"])
+            self._show_stats(last_move["elapsed"], last_move["nodes"], last_move["depth"], last_move["score"])
             return
 
         self.time_meter.set(0, GREEN)
         self.node_meter.set(0, ACCENT)
-        for label in (self.time_value, self.node_value, self.depth_value, self.total_value, self.avg_value):
-            label.config(text="-")
+        self.pruned_meter.set(0, GREEN)
+        for label in (self.time_value, self.node_value, self.pruned_value, self.score_value, self.depth_value, self.total_value, self.avg_value):
+            label.config(text="-", fg=TEXT)
 
     def log_move(self, piece, col, elapsed=None, move_number=None):
         if move_number is None:
@@ -651,8 +682,9 @@ class ConnectFourGUI:
         self.move_label.config(text="move 00")
         self.time_meter.set(0, GREEN)
         self.node_meter.set(0, ACCENT)
-        for label in (self.time_value, self.node_value, self.depth_value, self.total_value, self.avg_value):
-            label.config(text="-")
+        self.pruned_meter.set(0, GREEN)
+        for label in (self.time_value, self.node_value, self.pruned_value, self.score_value, self.depth_value, self.total_value, self.avg_value):
+            label.config(text="-", fg=TEXT)
         self.why_label.config(text="AI hasn't moved yet.")
         self.history.config(state=tk.NORMAL)
         self.history.delete("1.0", tk.END)
