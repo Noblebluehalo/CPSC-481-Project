@@ -105,15 +105,16 @@ Performance is quantified through automated testing:
 - Tactical Accuracy:
   Specific tests check for immediate wins, required blocks, and full columns.
 
-Conclusion and Future Work
---------------------------
-To be populated at the end of Week 8 after final bugs are fixed and testing is
-complete. It will summarize the main lessons learned and ideas for improvement.
 
 References
 ----------
-To be populated. Will list course materials, tutorials, or papers used to study
-the algorithms.
+Code Bullet. (2020, October 28). Creating the PERFECT Connect 4 A.I. [Video]. YouTube. https://www.youtube.com/watch?v=XRVA5PMSKKE
+
+Allis, V. (1988). A knowledge-based approach of Connect-Four: The game is solved: White wins [Master's thesis, Vrije Universiteit Amsterdam]. https://tromp.github.io/c4/connect4_thesis.pdf
+
+Sawwan, A. (2021, May 5). Artificial intelligence-based Connect 4 player using Python [AI course project, Temple University]. https://cis.temple.edu/~pwang/5603-AI/Project/2021S/Sawwan/AI%20Project.pdf
+
+Way Too Simple. (2024, October 31). How to win Connect 4 every time [Video]. YouTube. https://youtu.be/v6N0JGmi1W4
 
 Source Code Submission Instructions
 ===================================
